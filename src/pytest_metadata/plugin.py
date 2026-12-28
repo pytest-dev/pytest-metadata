@@ -93,13 +93,22 @@ def pytest_configure(config):
         },
     }
     config.stash[metadata_key].update({k: v for k, v in config.getoption("metadata")})
-    config.stash[metadata_key].update(
-        json.loads(config.getoption("metadata_from_json"))
-    )
+    try:
+        config.stash[metadata_key].update(
+            json.loads(config.getoption("metadata_from_json"))
+        )
+    except (TypeError, ValueError) as exc:
+        raise pytest.UsageError(f"--metadata-from-json: {exc}") from exc
 
-    if config.getoption("metadata_from_json_file"):
-        with open(config.getoption("metadata_from_json_file"), "r") as json_file:
-            config.stash[metadata_key].update(json.load(json_file))
+    filename = config.getoption("metadata_from_json_file")
+    if filename:
+        try:
+            with open(filename, "r") as json_file:
+                config.stash[metadata_key].update(json.load(json_file))
+        except (OSError, TypeError, ValueError) as exc:
+            raise pytest.UsageError(
+                f"--metadata-from-json-file: {filename}: {exc}"
+            ) from exc
     plugins = dict()
     for plugin, dist in config.pluginmanager.list_plugin_distinfo():
         name, version = dist.project_name, dist.version
