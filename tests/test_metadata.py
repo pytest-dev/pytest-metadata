@@ -102,6 +102,24 @@ def test_additional_metadata_from_json_file(pytester):
     assert result.ret == 0
 
 
+@pytest.mark.parametrize("value", ["{", "null", "[1]"])
+@pytest.mark.parametrize(
+    "option", ["--metadata-from-json", "--metadata-from-json-file"]
+)
+def test_invalid_json_metadata(pytester, option, value):
+    if option == "--metadata-from-json-file":
+        value = str(pytester.makefile(".json", temp=value))
+    result = pytester.runpytest(option, value)
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines([f"*{option}: *"])
+
+
+def test_missing_metadata_file(pytester):
+    result = pytester.runpytest("--metadata-from-json-file", "missing.json")
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*--metadata-from-json-file: *missing.json*"])
+
+
 def test_additional_metadata_using_key_values_json_str_and_file(pytester):
     pytester.makepyfile(
         """
